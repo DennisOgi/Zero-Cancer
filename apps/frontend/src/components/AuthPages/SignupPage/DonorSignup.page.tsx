@@ -140,6 +140,7 @@ export function DonorSignupPage() {
         onSubmitSuccess={handleFormSubmit}
         initialEmail={donationIntent.email}
         inviteToken={inviteToken}
+        sponsorCode={donationIntent.sponsor}
       />
     </div>
   )

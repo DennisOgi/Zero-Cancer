@@ -20,6 +20,7 @@ import { Route as PatientIndexRouteImport } from './routes/patient/index'
 import { Route as DonorIndexRouteImport } from './routes/donor/index'
 import { Route as CenterIndexRouteImport } from './routes/center/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as SponsorCodeRouteImport } from './routes/sponsor.$code'
 import { Route as RegisterPatientRouteImport } from './routes/register/patient'
 import { Route as RCodeRouteImport } from './routes/r.$code'
 import { Route as PatientSelectCenterRouteImport } from './routes/patient/select-center'
@@ -169,6 +170,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminRouteRoute,
+} as any)
+const SponsorCodeRoute = SponsorCodeRouteImport.update({
+  id: '/sponsor/$code',
+  path: '/sponsor/$code',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterPatientRoute = RegisterPatientRouteImport.update({
   id: '/register/patient',
@@ -731,6 +737,7 @@ export interface FileRoutesByFullPath {
   '/patient/select-center': typeof PatientSelectCenterRoute
   '/r/$code': typeof RCodeRoute
   '/register/patient': typeof RegisterPatientRoute
+  '/sponsor/$code': typeof SponsorCodeRoute
   '/admin/': typeof AdminIndexRoute
   '/center/': typeof CenterIndexRoute
   '/donor/': typeof DonorIndexRoute
@@ -834,6 +841,7 @@ export interface FileRoutesByTo {
   '/patient/select-center': typeof PatientSelectCenterRoute
   '/r/$code': typeof RCodeRoute
   '/register/patient': typeof RegisterPatientRoute
+  '/sponsor/$code': typeof SponsorCodeRoute
   '/admin': typeof AdminIndexRoute
   '/center': typeof CenterIndexRoute
   '/donor': typeof DonorIndexRoute
@@ -944,6 +952,7 @@ export interface FileRoutesById {
   '/patient/select-center': typeof PatientSelectCenterRoute
   '/r/$code': typeof RCodeRoute
   '/register/patient': typeof RegisterPatientRoute
+  '/sponsor/$code': typeof SponsorCodeRoute
   '/admin/': typeof AdminIndexRoute
   '/center/': typeof CenterIndexRoute
   '/donor/': typeof DonorIndexRoute
@@ -1053,6 +1062,7 @@ export interface FileRouteTypes {
     | '/patient/select-center'
     | '/r/$code'
     | '/register/patient'
+    | '/sponsor/$code'
     | '/admin/'
     | '/center/'
     | '/donor/'
@@ -1156,6 +1166,7 @@ export interface FileRouteTypes {
     | '/patient/select-center'
     | '/r/$code'
     | '/register/patient'
+    | '/sponsor/$code'
     | '/admin'
     | '/center'
     | '/donor'
@@ -1265,6 +1276,7 @@ export interface FileRouteTypes {
     | '/patient/select-center'
     | '/r/$code'
     | '/register/patient'
+    | '/sponsor/$code'
     | '/admin/'
     | '/center/'
     | '/donor/'
@@ -1315,6 +1327,7 @@ export interface RootRouteChildren {
   JoinTokenRoute: typeof JoinTokenRoute
   RCodeRoute: typeof RCodeRoute
   RegisterPatientRoute: typeof RegisterPatientRoute
+  SponsorCodeRoute: typeof SponsorCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1395,6 +1408,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRouteRoute
+    }
+    '/sponsor/$code': {
+      id: '/sponsor/$code'
+      path: '/sponsor/$code'
+      fullPath: '/sponsor/$code'
+      preLoaderRoute: typeof SponsorCodeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/register/patient': {
       id: '/register/patient'
@@ -2377,6 +2397,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinTokenRoute: JoinTokenRoute,
   RCodeRoute: RCodeRoute,
   RegisterPatientRoute: RegisterPatientRoute,
+  SponsorCodeRoute: SponsorCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

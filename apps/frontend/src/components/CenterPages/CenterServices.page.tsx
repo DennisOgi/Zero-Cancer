@@ -23,6 +23,7 @@ import {
 import { useAuthUser } from '@/services/providers/auth.provider'
 import { useAllScreeningTypes } from '@/services/providers/screeningType.provider'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isFreeService } from '@zerocancer/shared'
 import { Check, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -202,13 +203,33 @@ export function CenterServicesPage() {
                         <div className="min-w-0 flex-1">
                           <p className="font-medium">{service.name}</p>
                           <p className="text-sm text-muted-foreground">
-                            Platform base: ₦
-                            {Number(service.agreedPrice || 0).toLocaleString()}
+                            {isFreeService(service.screeningTypeId)
+                              ? 'Free for every patient'
+                              : Number(service.agreedPrice || 0) > 0
+                                ? `Standard price: ₦${Number(service.agreedPrice).toLocaleString()} and above`
+                                : 'Set your own price'}
                           </p>
                           {canManageServices && isEditing ? (
                             <div className="mt-2 flex flex-wrap items-center gap-2">
+                              {Number(service.agreedPrice || 0) > 0 ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant={
+                                    Number(draftPrice) === Number(service.agreedPrice)
+                                      ? 'default'
+                                      : 'outline'
+                                  }
+                                  onClick={() =>
+                                    setDraftPrice(String(service.agreedPrice))
+                                  }
+                                >
+                                  Standard ₦
+                                  {Number(service.agreedPrice).toLocaleString()}
+                                </Button>
+                              ) : null}
                               <span className="text-sm text-muted-foreground">
-                                ₦
+                                or custom amount ₦
                               </span>
                               <Input
                                 type="number"
@@ -249,14 +270,15 @@ export function CenterServicesPage() {
                             </div>
                           ) : (
                             <p className="mt-1 text-base font-semibold text-emerald-800">
-                              Patient price: ₦
-                              {Number(service.price || 0).toLocaleString()}
+                              {isFreeService(service.screeningTypeId)
+                                ? 'Patient price: Free'
+                                : `Patient price: ₦${Number(service.price || 0).toLocaleString()}`}
                             </p>
                           )}
                         </div>
                         {canManageServices ? (
                           <div className="flex shrink-0 gap-2">
-                            {!isEditing ? (
+                            {!isEditing && !isFreeService(service.screeningTypeId) ? (
                               <Button
                                 variant="outline"
                                 size="sm"

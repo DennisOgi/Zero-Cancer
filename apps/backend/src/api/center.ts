@@ -11,6 +11,7 @@ import {
   updateCenterProfileSchema,
   updateCenterStaffMemberSchema,
   validateStaffInviteSchema,
+  isFreeService,
 } from "@zerocancer/shared";
 import type {
   TGetCenterAvailabilityResponse,
@@ -435,7 +436,9 @@ centerApp.post(
           data: {
             centerId,
             screeningTypeId,
-            amount: screeningType.agreedPrice || 10000,
+            amount: isFreeService(screeningTypeId)
+              ? 0
+              : screeningType.agreedPrice || 10000,
           },
           include: {
             screeningType: {
@@ -506,6 +509,13 @@ centerApp.patch(
         return c.json<TErrorResponse>(
           { ok: false, error: "Service not offered by this facility" },
           404
+        );
+      }
+
+      if (isFreeService(screeningTypeId) && amount !== 0) {
+        return c.json<TErrorResponse>(
+          { ok: false, error: "This service is free for patients and cannot be priced." },
+          400
         );
       }
 

@@ -78,7 +78,7 @@ type OfferResponse = {
 }
 
 function naira(amount: number) {
-  return `₦${Number(amount || 0).toLocaleString()}`
+  return Number(amount) > 0 ? `₦${Number(amount).toLocaleString()}` : 'Free'
 }
 
 function formatOpenDay(dateKey: string) {
@@ -477,8 +477,9 @@ export function ReferralLandingPage({ code }: { code: string }) {
             <Wallet className="h-5 w-5" />
             <span className="font-semibold">Pay now</span>
             <span className="text-xs font-normal opacity-90">
-              Pay {selectedService ? naira(selectedService.price) : ''} and book
-              an open day at this facility.
+              {selectedService && Number(selectedService.price) <= 0
+                ? 'Free — book an open day at this facility.'
+                : `Pay ${selectedService ? naira(selectedService.price) : ''} and book an open day at this facility.`}
             </span>
           </Button>
           <Button

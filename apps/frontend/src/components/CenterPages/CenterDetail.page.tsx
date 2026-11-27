@@ -170,7 +170,7 @@ export default function CenterDetailPage() {
                       </div>
                       <div className="flex items-center gap-3">
                         <p className="text-sm font-semibold text-gray-700">
-                          ₦{service.price.toLocaleString()}
+                          {Number(service.price) > 0 ? `₦${Number(service.price).toLocaleString()}` : "Free"}
                         </p>
                         <Button
                           variant="outline"

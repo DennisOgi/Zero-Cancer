@@ -71,6 +71,8 @@ export const donorSchema = z.object({
   phone: z.string().min(7, { message: "Please enter a valid WhatsApp number." }),
   organization: z.string().optional(),
   country: z.string().optional(),
+  /** Staff referral code from a /sponsor/<code> link, crediting the inviting staff member. */
+  sponsorCode: z.string().trim().max(40).optional(),
   inviteToken: z.preprocess(
     (value) =>
       typeof value === "string" && value.trim() === "" ? undefined : value,

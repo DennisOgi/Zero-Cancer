@@ -43,8 +43,12 @@ export function staffRoleLabel(role?: string | null) {
   return STAFF_ROLE_LABEL[normalizeStaffRoleValue(role)]
 }
 
+/** Titles staff often type into their name; the role label replaces them. */
+const NAME_TITLES = /^(dr|doctor|nurse|nrs|sister|sr|matron|mr|mrs|ms|miss|prof|professor|pharm|rev)\.?$/i
+
 /**
- * Patient-facing inviter label, e.g. "Nurse Ruth", "Doctor Ade".
+ * Patient-facing inviter label: role, then the name without any title,
+ * e.g. "Nurse Ruth Ade", "Doctor Sam Okpdhi" ("Dr Chima" as a nurse → "Nurse Chima").
  * Falls back to role alone or a generic title when the name is missing.
  */
 export function formatClinicalInviterLabel(
@@ -52,23 +56,22 @@ export function formatClinicalInviterLabel(
   fullName?: string | null,
 ) {
   const normalized = normalizeStaffRoleValue(role)
-  const firstName = String(fullName || "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)[0]
+  const words = String(fullName || "").trim().split(/\s+/).filter(Boolean)
+  while (words.length && NAME_TITLES.test(words[0])) words.shift()
+  const name = words.join(" ")
 
   if (normalized === "DOCTOR") {
-    return firstName ? `Doctor ${firstName}` : "a doctor"
+    return name ? `Doctor ${name}` : "a doctor"
   }
   if (normalized === "NURSE") {
-    return firstName ? `Nurse ${firstName}` : "a nurse"
+    return name ? `Nurse ${name}` : "a nurse"
   }
   if (normalized === "ADMIN") {
-    return firstName
-      ? `${firstName} (facility admin)`
+    return name
+      ? `${name} (facility admin)`
       : "a facility admin"
   }
-  return firstName || "a health facility staff member"
+  return name || "a health facility staff member"
 }
 
 /** Canonical invite / WhatsApp share line; only the sender name changes. */
