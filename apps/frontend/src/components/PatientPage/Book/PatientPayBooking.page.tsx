@@ -35,6 +35,7 @@ import { Input } from '@/components/shared/ui/input'
 import { Textarea } from '@/components/shared/ui/textarea'
 import { Checkbox } from '@/components/shared/ui/checkbox'
 import * as agentApi from '@/services/agent-network.service'
+import { isFreeService } from '@zerocancer/shared'
 import CenterCombobox from './components/CenterCombobox'
 import SchedulePicker from './components/SchedulePicker'
 
@@ -135,7 +136,9 @@ export function PatientPayBookingPage({
   const priceSummary = selectedService
     ? {
         serviceName: selectedService.name,
-        basePrice: Number(selectedService.price) || 0,
+        basePrice: isFreeService(selectedService.id)
+          ? 0
+          : Number(selectedService.price) || 0,
         surcharge: form.watch('isHomeVisit')
           ? Number(centersData?.data?.homeVisitSurcharge) || 0
           : 0,
@@ -492,7 +495,11 @@ export function PatientPayBookingPage({
               <CardContent className="space-y-1 pt-6 text-sm">
                 <div className="flex justify-between">
                   <span>{priceSummary.serviceName}</span>
-                  <span>₦{priceSummary.basePrice.toLocaleString()}</span>
+                  <span>
+                    {priceSummary.basePrice === 0
+                      ? 'Free'
+                      : `₦${priceSummary.basePrice.toLocaleString()}`}
+                  </span>
                 </div>
                 {priceSummary.surcharge > 0 ? (
                   <div className="flex justify-between text-muted-foreground">
@@ -505,7 +512,9 @@ export function PatientPayBookingPage({
                     {form.watch('savingsPlanId') ? 'Total (from your savings)' : 'Total to pay'}
                   </span>
                   <span>
-                    ₦{(priceSummary.basePrice + priceSummary.surcharge).toLocaleString()}
+                    {priceSummary.basePrice + priceSummary.surcharge === 0
+                      ? 'Free'
+                      : `₦${(priceSummary.basePrice + priceSummary.surcharge).toLocaleString()}`}
                   </span>
                 </div>
               </CardContent>

@@ -23,6 +23,7 @@ import { HTTPException } from "hono/http-exception";
 import { sign } from "hono/jwt";
 import { ACCESS_TOKEN_TTL_SEC, REFRESH_TOKEN_TTL_SEC, REFRESH_TOKEN_TYPE } from "../lib/auth-ttl";
 import { getDB } from "../lib/db";
+import { getSupabaseClient } from "../lib/supabase";
 import { uploadBase64ImageToCloudinary, isAllowedPatientPhotoUrl } from "../lib/cloudinary-signed-upload";
 import {
   assignPatientToCenter,
@@ -566,6 +567,23 @@ registerApp.post(
 );
 
 // Donor Registration
+/** Credit the staff member whose /sponsor link brought this donor (never blocks signup). */
+async function attachStaffSponsorInvite(c: any, userId: string, sponsorCode?: string) {
+  if (!sponsorCode?.trim()) return;
+  try {
+    const { getStaffByReferralCode } = await import("../lib/staff-referral.service");
+    const staffHit = await getStaffByReferralCode(c, sponsorCode.trim().toUpperCase());
+    if (!staffHit?.staff?.id) return;
+    const { error } = await getSupabaseClient(c)
+      .from("DonorProfile")
+      .update({ invitedByStaffId: staffHit.staff.id })
+      .eq("userId", userId);
+    if (error) console.error("[SPONSOR_INVITE] Could not record inviting staff:", error);
+  } catch (error) {
+    console.error("[SPONSOR_INVITE] Could not record inviting staff:", error);
+  }
+}
+
 registerApp.post(
   "/donor",
   zValidator("json", donorSchema, (result, c) => {
@@ -602,6 +620,7 @@ registerApp.post(
       });
 
       await attachBoardingInvite(c, updatedUser.id, data.inviteToken, "DONOR");
+      await attachStaffSponsorInvite(c, updatedUser.id, data.sponsorCode);
       const token = data.inviteToken
         ? await issueDonorAuthTokens(c, updatedUser)
         : undefined;
@@ -649,6 +668,7 @@ registerApp.post(
     });
 
     await attachBoardingInvite(c, donor.id, data.inviteToken, "DONOR");
+    await attachStaffSponsorInvite(c, donor.id, data.sponsorCode);
     const token = data.inviteToken
       ? await issueDonorAuthTokens(c, donor)
       : undefined;

@@ -17,7 +17,8 @@ import {
   useUpdateStaffBank,
 } from '@/services/providers/center.provider'
 import { useQuery } from '@tanstack/react-query'
-import { Copy, Loader2, Share2, Wallet } from 'lucide-react'
+import { formatClinicalInviterLabel } from '@zerocancer/shared'
+import { Copy, HeartHandshake, Loader2, Share2, Wallet } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -67,6 +68,19 @@ export function CenterEarningsPage() {
   const screenPay = naira(payload?.config?.screenCommissionFlat || 500)
   const homePay = naira(payload?.config?.homeScreenCommissionFlat || 1000)
   const uplinePay = naira(payload?.config?.nurseReferralCommissionFlat || 300)
+
+  // Sponsors get their own link (/sponsor/<code>) so they land on the donor
+  // page, not the patient sign-up that /r/<code> opens.
+  const siteOrigin = payload?.shareUrl
+    ? new URL(payload.shareUrl).origin
+    : window.location.origin
+  const sponsorUrl = staff?.referralCode
+    ? `${siteOrigin}/sponsor/${encodeURIComponent(staff.referralCode)}`
+    : ''
+  const sponsorShareMessage = `${formatClinicalInviterLabel(
+    (staff as any)?.role,
+    staff?.fullName,
+  )} invites you to sponsor cancer screening on ZeroCancer. Help people who cannot afford it get screened early: ${sponsorUrl}`
 
   useEffect(() => {
     if (!staff) return
@@ -359,6 +373,45 @@ export function CenterEarningsPage() {
           )}
         </CardContent>
       </Card>
+
+      {staff?.referralCode ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <HeartHandshake className="h-4 w-4" />
+              Invite a sponsor or donor
+            </CardTitle>
+            <CardDescription>
+              For people who can fund screening for others — individuals,
+              businesses or organisations. This link opens a sponsor page, not
+              the patient sign-up.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="break-all rounded-md border bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
+              {sponsorShareMessage}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onCopy(sponsorShareMessage, 'Sponsor message copied')}
+              >
+                <Copy className="mr-2 h-4 w-4" />
+                Copy sponsor message
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onCopy(sponsorUrl, 'Sponsor link copied')}
+              >
+                <Copy className="mr-2 h-4 w-4" />
+                Copy link only
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

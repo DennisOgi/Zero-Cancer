@@ -14,6 +14,7 @@ import {
   selectCenterSchema,
   uploadResultsSchema,
   verifyCheckInCodeSchema,
+  isFreeService,
 } from "@zerocancer/shared";
 import type {
   TBookSelfPayAppointmentResponse,
@@ -1226,7 +1227,8 @@ appointmentApp.post(
     // Get base price and retail price for price snapshots
     const basePrice =
       result.screeningType.agreedPrice ?? result.screeningType.basePrice ?? 0;
-    let retailPrice = result.amount; // The amount is the retail price set by the center
+    // The amount is the retail price set by the center; free services cost nothing.
+    let retailPrice = isFreeService(screeningTypeId) ? 0 : result.amount;
     if (isHomeVisit && networkConfig.homeScreeningEnabled) {
       retailPrice =
         Number(retailPrice) + Number(networkConfig.homeVisitSurchargeFlat);
@@ -1262,6 +1264,10 @@ appointmentApp.post(
       }
     }
 
+    // Free services (e.g. HPV girl vaccination) are confirmed without checkout.
+    const isFree = !coveredBySavings && Number(retailPrice) <= 0;
+    const confirmedNow = coveredBySavings || isFree;
+
     const paymentReference = `book-appointment-${
       payload.id
     }-${Date.now()}-${generateHexId(6)}`;
@@ -1270,10 +1276,10 @@ appointmentApp.post(
     const transaction = await db.transaction.create({
       data: {
         type: "APPOINTMENT",
-        status: coveredBySavings ? "COMPLETED" : "PENDING",
+        status: confirmedNow ? "COMPLETED" : "PENDING",
         amount: retailPrice,
         paymentReference,
-        paymentChannel: coveredBySavings ? "SAVINGS" : "FLUTTERWAVE",
+        paymentChannel: coveredBySavings ? "SAVINGS" : isFree ? "FREE" : "FLUTTERWAVE",
       },
     });
 
@@ -1284,7 +1290,7 @@ appointmentApp.post(
         screeningTypeId: screeningTypeId!,
         appointmentDateTime: new Date(appointmentDateTime!),
         isDonation: false,
-        status: coveredBySavings ? "SCHEDULED" : "PENDING",
+        status: confirmedNow ? "SCHEDULED" : "PENDING",
         transactionId: transaction.id!,
         basePriceSnapshot: basePrice,
         retailPriceSnapshot: retailPrice,
@@ -1292,7 +1298,7 @@ appointmentApp.post(
         homeAddress: isHomeVisit ? homeAddress?.trim() : null,
         referralId: attribution.referral?.id || null,
         attributedAgentId: attribution.agentId,
-        ...(coveredBySavings
+        ...(confirmedNow
           ? {
               checkInCode: generateHexId(6).toUpperCase(),
               checkInCodeExpiresAt: new Date(
@@ -1337,6 +1343,27 @@ appointmentApp.post(
           authorization_url: null,
         },
         message: "Appointment booked using your savings",
+      });
+    }
+
+    if (isFree) {
+      await connectPatientAfterBooking(c, {
+        patientId: userId,
+        centerId: centerId!,
+        appointmentId: appointment.id!,
+        patientName: payload.email,
+        screeningName: appointment.screeningType?.name,
+        appointmentDateTime: appointment.appointmentDateTime,
+      });
+
+      return c.json({
+        ok: true,
+        data: {
+          appointment,
+          free: true,
+          authorization_url: null,
+        },
+        message: "Appointment booked. This service is free.",
       });
     }
 

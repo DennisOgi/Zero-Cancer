@@ -26,12 +26,15 @@ type DonorFormProps = {
   onSubmitSuccess: (data: FormData, response: TDonorRegisterResponse) => void
   initialEmail?: string
   inviteToken?: string
+  /** Staff referral code that invited this sponsor. */
+  sponsorCode?: string
 }
 
 export default function DonorForm({
   onSubmitSuccess,
   initialEmail = '',
   inviteToken,
+  sponsorCode,
 }: DonorFormProps) {
   const form = useForm<FormData>({
     resolver: zodResolver(donorSchema),
@@ -49,7 +52,11 @@ export default function DonorForm({
 
   function onSubmit(values: FormData) {
     mutation.mutate(
-      { ...values, inviteToken: inviteToken || values.inviteToken },
+      {
+        ...values,
+        inviteToken: inviteToken || values.inviteToken,
+        sponsorCode: sponsorCode || undefined,
+      },
       {
       onSuccess: (data) => {
         void onSubmitSuccess(values, data)
